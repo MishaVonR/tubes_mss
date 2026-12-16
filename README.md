@@ -6,7 +6,7 @@ This project runs three Docker Compose services:
 | --- | --- | --- |
 | `db` | MariaDB database for CRUD items | Internal to the Compose network |
 | `web` | Nginx and PHP-FPM application for creating, viewing, editing, and deleting items | `http://<server-lan-ip>:8082` |
-| `monitor` | Nginx dashboard showing Docker container state, CPU, and memory | `http://<server-lan-ip>:8081` |
+| `monitor` | Nginx/PHP-FPM dashboard showing Docker container state, CPU, and memory | `http://<server-lan-ip>:8081` |
 
 ## Requirements
 
@@ -33,6 +33,7 @@ docker compose ps
 docker compose logs -f
 docker compose logs -f web
 docker compose logs -f monitor
+docker compose up --build -d --force-recreate monitor
 docker compose down
 ```
 
@@ -67,7 +68,7 @@ docker compose ps
 
 ## Container monitoring and security
 
-The monitor reads container names, states, CPU, and memory from the Docker Engine API through `/var/run/docker.sock`. It is a read-only dashboard, but mounting the Docker socket gives the monitor access to a highly privileged host interface; the `:ro` mount does **not** make Docker API requests read-only. Keep the dashboard limited to a trusted LAN and do not expose it to untrusted networks or the public internet. Docker-published ports can bypass UFW's normal filtering path, so do not rely on `ufw allow` rules alone to restrict Docker-published services; bind to a specific LAN address and configure appropriate Docker host firewall rules.
+The monitor's PHP endpoint reads container names, states, CPU, and memory from the Docker Engine API through `/var/run/docker.sock`. It is a read-only dashboard, but mounting the Docker socket gives the monitor access to a highly privileged host interface; the `:ro` mount does **not** make Docker API requests read-only. Keep the dashboard limited to a trusted LAN and do not expose it to untrusted networks or the public internet. Docker-published ports can bypass UFW's normal filtering path, so do not rely on `ufw allow` rules alone to restrict Docker-published services; bind to a specific LAN address and configure appropriate Docker host firewall rules.
 
 ## Configuration and troubleshooting
 
