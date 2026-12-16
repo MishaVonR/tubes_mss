@@ -5,8 +5,8 @@ This project runs three Docker Compose services:
 | Service | Purpose | URL from the LAN |
 | --- | --- | --- |
 | `db` | MariaDB database for CRUD items | Internal to the Compose network |
-| `web` | Nginx and PHP-FPM application for creating, viewing, editing, and deleting items | `http://<server-lan-ip>:8081` |
-| `monitor` | Nginx/PHP-FPM dashboard showing Docker container state, CPU, and memory | `http://<server-lan-ip>:8082` |
+| `web` | Nginx and PHP-FPM application for creating, viewing, editing, and deleting items | `http://<server-lan-ip>:8082` |
+| `monitor` | Nginx/PHP-FPM dashboard showing Docker container state, CPU, and memory | `http://<server-lan-ip>:8081` |
 
 ## Requirements
 
@@ -76,4 +76,5 @@ The monitor's PHP endpoint reads container names, states, CPU, and memory from t
 - The `mariadb_data` volume persists database contents across container restarts and `docker compose down`.
 - If you change the database name, user, or password after the data volume has already been initialized, MariaDB will not reapply its initialization environment or `db/init.sql`. Update the database and application credentials consistently, or remove the volume only if you intend to delete its data.
 - If the monitor reports that Docker data is unavailable, check that Docker Desktop/Engine is running and that its socket is available inside Linux containers.
+- If a page refuses the connection, use the full URL with its port (`:8082` for CRUD, `:8081` for monitoring). On the Debian host, check `docker compose ps` for published ports and test locally with `curl -i http://127.0.0.1:8082/` and `curl -i http://127.0.0.1:8081/`. If `docker compose ps` shows `127.0.0.1` instead of `0.0.0.0` or the server's LAN IP, set `BIND_ADDRESS=0.0.0.0` in `.env` and recreate the services with `docker compose up --build -d --force-recreate web monitor`.
 - Inspect service output with `docker compose logs db web monitor`.
