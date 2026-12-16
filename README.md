@@ -70,6 +70,14 @@ docker compose ps
 
 The monitor's PHP endpoint reads container names, states, CPU, and memory from the Docker Engine API through `/var/run/docker.sock`. It is a read-only dashboard, but mounting the Docker socket gives the monitor access to a highly privileged host interface; the `:ro` mount does **not** make Docker API requests read-only. Keep the dashboard limited to a trusted LAN and do not expose it to untrusted networks or the public internet. Docker-published ports can bypass UFW's normal filtering path, so do not rely on `ufw allow` rules alone to restrict Docker-published services; bind to a specific LAN address and configure appropriate Docker host firewall rules.
 
+On Debian/Linux, PHP-FPM needs the Docker socket's group permission to query the Engine API. The monitor entrypoint detects the mounted socket's group ID and adds `www-data` to that group. If automatic detection is unsuitable for your setup, set `DOCKER_GID` in `.env` to the socket's group ID:
+
+```sh
+stat -c '%g' /var/run/docker.sock
+```
+
+For example, if that prints `999`, set `DOCKER_GID=999` in `.env`. The entrypoint adds PHP-FPM's `www-data` account to that group; it does not make the socket world-readable.
+
 ## Configuration and troubleshooting
 
 - Compose reads the database credentials and port settings from `.env`. Keep real credentials out of version control.

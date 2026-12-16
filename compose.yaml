@@ -33,6 +33,8 @@ services:
 
   monitor:
     build: ./monitor
+    environment:
+      DOCKER_GID: ${DOCKER_GID:-}
     depends_on:
       - web
       - db
