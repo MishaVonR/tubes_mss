@@ -27,7 +27,9 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-$message = '';
+$message = is_string($_SESSION['flash_message'] ?? null) ? $_SESSION['flash_message'] : '';
+unset($_SESSION['flash_message']);
+$redirectAfterPost = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $token = $_POST['csrf_token'] ?? '';
@@ -59,11 +61,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $statement->bind_param('ss', $title, $description);
                 $statement->execute();
                 $message = 'Item created.';
+                $redirectAfterPost = true;
             } elseif ($id !== false) {
                 $statement = $db->prepare('UPDATE items SET title = ?, description = ? WHERE id = ?');
                 $statement->bind_param('ssi', $title, $description, $id);
                 $statement->execute();
                 $message = 'Item updated.';
+                $redirectAfterPost = true;
             } else {
                 throw new InvalidArgumentException('A valid item ID is required.');
             }
@@ -72,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $statement->bind_param('i', $id);
             $statement->execute();
             $message = 'Item deleted.';
+            $redirectAfterPost = true;
         } else {
             throw new InvalidArgumentException('Unknown action or invalid item ID.');
         }
@@ -83,6 +88,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(500);
         $message = 'The database operation failed. Check the web container logs.';
     }
+}
+
+if ($redirectAfterPost) {
+    $_SESSION['flash_message'] = $message;
+    header('Location: /', true, 303);
+    exit;
 }
 
 $result = $db->query('SELECT id, title, description, created_at FROM items ORDER BY id DESC');
