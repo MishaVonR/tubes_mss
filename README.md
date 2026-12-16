@@ -5,8 +5,8 @@ This project runs three Docker Compose services:
 | Service | Purpose | URL from the LAN |
 | --- | --- | --- |
 | `db` | MariaDB database for CRUD items | Internal to the Compose network |
-| `web` | Nginx and PHP-FPM application for creating, viewing, editing, and deleting items | `http://<server-lan-ip>:8082` |
-| `monitor` | Nginx/PHP-FPM dashboard showing Docker container state, CPU, and memory | `http://<server-lan-ip>:8081` |
+| `web` | Nginx and PHP-FPM application for creating, viewing, editing, and deleting items | `http://<server-lan-ip>:8081` |
+| `monitor` | Nginx/PHP-FPM dashboard showing Docker container state, CPU, and memory | `http://<server-lan-ip>:8082` |
 
 ## Requirements
 
