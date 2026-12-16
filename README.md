@@ -2,11 +2,11 @@
 
 This project runs three Docker Compose services:
 
-| Service | Purpose | Local URL |
+| Service | Purpose | URL from the LAN |
 | --- | --- | --- |
 | `db` | MariaDB database for CRUD items | Internal to the Compose network |
-| `web` | Nginx and PHP-FPM application for creating, viewing, editing, and deleting items | <http://localhost:8082> |
-| `monitor` | Nginx dashboard showing Docker container state, CPU, and memory | <http://localhost:8081> |
+| `web` | Nginx and PHP-FPM application for creating, viewing, editing, and deleting items | `http://<server-lan-ip>:8082` |
+| `monitor` | Nginx dashboard showing Docker container state, CPU, and memory | `http://<server-lan-ip>:8081` |
 
 ## Requirements
 
@@ -22,7 +22,7 @@ This project runs three Docker Compose services:
    docker compose up --build -d
    ```
 
-4. Open the CRUD app at <http://localhost:8082> and the container dashboard at <http://localhost:8081>.
+4. On another device on the local network, open `http://<server-lan-ip>:8082` for CRUD and `http://<server-lan-ip>:8081` for monitoring. Find the Debian server's LAN address with `hostname -I`.
 
 The web app waits for MariaDB's health check before starting. The database schema is created from `db/init.sql` when the MariaDB data volume is initialized for the first time.
 
@@ -38,7 +38,7 @@ docker compose down
 
 `docker compose down` stops and removes the containers but preserves the named `mariadb_data` volume. To also erase the database data and initialize it from scratch, run `docker compose down -v`.
 
-The default published ports are `8082` (CRUD) and `8081` (monitor). Change `WEB_PORT` or `MONITOR_PORT` in `.env` if those ports are already in use. Both ports are bound to localhost by default.
+The default published ports are `8082` (CRUD) and `8081` (monitor). Change `WEB_PORT` or `MONITOR_PORT` in `.env` if those ports are already in use. `BIND_ADDRESS` defaults to `0.0.0.0` to allow LAN connections; for tighter exposure, set it to the server's LAN IP instead.
 
 ### Debian: port is already allocated
 
@@ -56,17 +56,18 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Use the configured ports when opening the app. If this is a remote Debian server, note that the current Compose configuration binds both ports to `127.0.0.1` on the server. You can securely access them from your workstation with an SSH tunnel, for example:
+Use the configured ports when opening the app. After changing `.env`, apply the settings and verify the published addresses:
 
 ```sh
-ssh -L 8082:127.0.0.1:8082 -L 8081:127.0.0.1:8081 your-user@your-server
+docker compose up --build -d
+docker compose ps
 ```
 
-Then open `http://localhost:8082` and `http://localhost:8081` locally. Binding the services to a public interface requires changing the Compose port bindings and securing access with a firewall/reverse proxy; do not expose the monitor publicly.
+`docker compose ps` should show the published ports on `0.0.0.0` or the configured LAN IP, not `127.0.0.1`. Then browse to `http://<server-lan-ip>:8082` and `http://<server-lan-ip>:8081` from another LAN device.
 
 ## Container monitoring and security
 
-The monitor reads container names, states, CPU, and memory from the Docker Engine API through `/var/run/docker.sock`. It is a read-only dashboard, but mounting the Docker socket gives the monitor access to a highly privileged host interface; the `:ro` mount does **not** make Docker API requests read-only. Only run this stack on a machine you trust, keep the dashboard bound to localhost, and do not expose it to untrusted networks. The monitor currently lists all containers visible to the Docker daemon.
+The monitor reads container names, states, CPU, and memory from the Docker Engine API through `/var/run/docker.sock`. It is a read-only dashboard, but mounting the Docker socket gives the monitor access to a highly privileged host interface; the `:ro` mount does **not** make Docker API requests read-only. Keep the dashboard limited to a trusted LAN and do not expose it to untrusted networks or the public internet. Docker-published ports can bypass UFW's normal filtering path, so do not rely on `ufw allow` rules alone to restrict Docker-published services; bind to a specific LAN address and configure appropriate Docker host firewall rules.
 
 ## Configuration and troubleshooting
 
