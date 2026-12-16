@@ -10,6 +10,8 @@ COPY api.php /var/www/html/api.php
 COPY index.php /var/www/html/index.php
 COPY docker-entrypoint.sh /usr/local/bin/monitor-entrypoint
 
+RUN chmod +x /usr/local/bin/monitor-entrypoint
+
 EXPOSE 80
 
 ENTRYPOINT ["/usr/local/bin/monitor-entrypoint"]
