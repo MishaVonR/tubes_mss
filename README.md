@@ -5,7 +5,7 @@ This project runs three Docker Compose services:
 | Service | Purpose | Local URL |
 | --- | --- | --- |
 | `db` | MariaDB database for CRUD items | Internal to the Compose network |
-| `web` | Nginx and PHP-FPM application for creating, viewing, editing, and deleting items | <http://localhost:8080> |
+| `web` | Nginx and PHP-FPM application for creating, viewing, editing, and deleting items | <http://localhost:8082> |
 | `monitor` | Nginx dashboard showing Docker container state, CPU, and memory | <http://localhost:8081> |
 
 ## Requirements
@@ -22,7 +22,7 @@ This project runs three Docker Compose services:
    docker compose up --build -d
    ```
 
-4. Open the CRUD app at <http://localhost:8080> and the container dashboard at <http://localhost:8081>.
+4. Open the CRUD app at <http://localhost:8082> and the container dashboard at <http://localhost:8081>.
 
 The web app waits for MariaDB's health check before starting. The database schema is created from `db/init.sql` when the MariaDB data volume is initialized for the first time.
 
@@ -38,7 +38,31 @@ docker compose down
 
 `docker compose down` stops and removes the containers but preserves the named `mariadb_data` volume. To also erase the database data and initialize it from scratch, run `docker compose down -v`.
 
-The default published ports are `8080` (CRUD) and `8081` (monitor). Change `WEB_PORT` or `MONITOR_PORT` in `.env` if those ports are already in use. Both ports are bound to localhost by default.
+The default published ports are `8082` (CRUD) and `8081` (monitor). Change `WEB_PORT` or `MONITOR_PORT` in `.env` if those ports are already in use. Both ports are bound to localhost by default.
+
+### Debian: port is already allocated
+
+This error means another process or container is already listening on the requested host port; it is not a MariaDB error. Check what owns the port (replace `8082` with the port reported by Docker) before stopping anything:
+
+```sh
+sudo ss -ltnp 'sport = :8082'
+docker ps --filter publish=8082 --format 'table {{.ID}}\t{{.Names}}\t{{.Ports}}'
+```
+
+If it is an old instance of this Compose project, run `docker compose down` from the directory containing this project's `compose.yaml`. Otherwise, leave the unrelated service running and select free ports in `.env`, for example `WEB_PORT=8083` and `MONITOR_PORT=8084`, then recreate the stack:
+
+```sh
+docker compose up --build -d
+docker compose ps
+```
+
+Use the configured ports when opening the app. If this is a remote Debian server, note that the current Compose configuration binds both ports to `127.0.0.1` on the server. You can securely access them from your workstation with an SSH tunnel, for example:
+
+```sh
+ssh -L 8082:127.0.0.1:8082 -L 8081:127.0.0.1:8081 your-user@your-server
+```
+
+Then open `http://localhost:8082` and `http://localhost:8081` locally. Binding the services to a public interface requires changing the Compose port bindings and securing access with a firewall/reverse proxy; do not expose the monitor publicly.
 
 ## Container monitoring and security
 
